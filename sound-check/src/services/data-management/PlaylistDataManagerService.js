@@ -39,7 +39,7 @@ const PlaylistDataManagerService = () => {
         // Song Likeness
         calculateSongDurationVarianceScore, calculateSongReleaseDateVarianceScore, calculateTotalSongLikenessScore,
         // Total Score
-        calculateTotalScore } = useCalculatePlaylistScoresService();
+        calculateTotalScore, calculateTotalScoreGrade } = useCalculatePlaylistScoresService();
 
     /*
      * addSavedSongs
@@ -284,6 +284,14 @@ const PlaylistDataManagerService = () => {
                 songDurationVarianceScore, releaseDateVarianceScore
             );
 
+            const totalScore = calculateTotalScore(
+                totalMaintenanceScore,
+                totalUserRelevanceScore,
+                totalGeneralRelevanceScore,
+                totalArtistDiversityScore,
+                totalSongLikenessScore
+            );
+
             // --- Assign Scores Object ---
             scores[playlistId] = {
                 maintenanceScores: {
@@ -315,13 +323,8 @@ const PlaylistDataManagerService = () => {
                     releaseDateVarianceScore,
                     totalSongLikenessScore
                 },
-                totalScore: calculateTotalScore(
-                    totalMaintenanceScore,
-                    totalUserRelevanceScore,
-                    totalGeneralRelevanceScore,
-                    totalArtistDiversityScore,
-                    totalSongLikenessScore
-                )
+                totalScore,
+                totalScoreGrade: calculateTotalScoreGrade(Number(totalScore))
             };
         });
 

@@ -14,8 +14,9 @@ filePath = os.getenv("FILE_PATH")
 
 # Class for Playlist Stats
 class PlaylistStats:
-    def __init__(self, title, tracks, outdated, recent, somewhat_recent):
+    def __init__(self, title, playlist_id, tracks, outdated, recent, somewhat_recent):
         self.title = title
+        self.playlist_id = playlist_id
         self.tracks = tracks
         self.outdated = outdated
         self.recent = recent
@@ -77,7 +78,7 @@ def main():
         outdatedPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, "2000-01-01", twoYearsAgoFormatted), 4)) * 100
         recentPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, sixMonthsAgoFormatted, todayFormatted), 4)) * 100
         somewhatRecentPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, twoYearsAgoFormatted, sixMonthsAgoFormatted), 4)) * 100
-        playlistStats.append(PlaylistStats(title, tracks, outdatedPercentage, recentPercentage, somewhatRecentPercentage))
+        playlistStats.append(PlaylistStats(title, playlist_id, tracks, outdatedPercentage, recentPercentage, somewhatRecentPercentage))
 
         # Process songs for frequency analysis
         for item in playlist_data["tracks"]["items"]:
@@ -145,7 +146,12 @@ def main():
 
     with open(filePath + 'playlist-songs/basicPlaylistStats.txt', 'w') as file:
         file.write(f"Generated on {current_date}\n")
-        file.write("Playlists Ordered by # of Tracks:\n")
+        file.write("Data:\n")
+        file.write("Playlists + IDs:\n")
+        for playlist in playlistStats:
+            file.write(f"{playlist.title} | {playlist.playlist_id}\n")
+
+        file.write("\nPlaylists Ordered by # of Tracks:\n")
         for playlist in sortedByTracks:
             file.write(f"{playlist.title}: {playlist.tracks}\n")
         

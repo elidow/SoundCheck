@@ -32,6 +32,12 @@ function normalizeDate(date, earlyDate, lateDate) {
     return Math.floor(Math.max(0, Math.min(100, ratio * 100)));
 }
 
+function isSameCalendarDay(date, otherDate) {
+    return date.getFullYear() === otherDate.getFullYear()
+        && date.getMonth() === otherDate.getMonth()
+        && date.getDate() === otherDate.getDate();
+}
+
 // applyLogisticDecay is used by multiple callbacks; define it before they are declared
 function applyLogisticDecay(x, k, midpoint) {
     const score = 100 / (1 + Math.exp(k * (x - midpoint)));
@@ -98,6 +104,8 @@ const useCalculatePlaylistScoresService = () => {
         const inputDate = new Date(date);
         const today = new Date();
 
+        if (isSameCalendarDay(inputDate, today)) return 100;
+
         const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24)); // difference in days
         const x = Math.max(daysDiff, 0);
         const midpoint = Math.round(1.5 * 365);
@@ -123,6 +131,8 @@ const useCalculatePlaylistScoresService = () => {
 
         const inputDate = new Date(date);
         const today = new Date();
+
+        if (isSameCalendarDay(inputDate, today)) return 100;
         
         const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24)); // difference in days
         const x = Math.max(daysDiff, 0);
@@ -160,6 +170,8 @@ const useCalculatePlaylistScoresService = () => {
 
         const inputDate = new Date(date);
         const today = new Date();
+
+        if (isSameCalendarDay(inputDate, today)) return 100;
 
         const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24));
         const x = Math.max(daysDiff, 0);
@@ -325,6 +337,26 @@ const useCalculatePlaylistScoresService = () => {
         return Number(temp).toFixed(1);
     }, []);
 
+    /*
+     * calculateTotalScoreGrade
+     * Converts a total score (0-100) to its letter grade
+     */
+    const calculateTotalScoreGrade = useCallback((score) => {
+        if (score >= 94) return "A+";
+        if (score >= 87) return "A";
+        if (score >= 80) return "A−";
+        if (score >= 73) return "B+";
+        if (score >= 67) return "B";
+        if (score >= 60) return "B−";
+        if (score >= 53) return "C+";
+        if (score >= 47) return "C";
+        if (score >= 40) return "C−";
+        if (score >= 33) return "D+";
+        if (score >= 27) return "D";
+        if (score >= 20) return "D−";
+        return "F";
+    }, []);
+
     // note: applyLogisticDecay is defined at module top-level and reused here
 
     return {
@@ -341,7 +373,7 @@ const useCalculatePlaylistScoresService = () => {
         // Song Likeness
         calculateSongDurationVarianceScore, calculateSongReleaseDateVarianceScore, calculateTotalSongLikenessScore,
         // Total Score
-        calculateTotalScore };
+        calculateTotalScore, calculateTotalScoreGrade };
 }
 
 export default useCalculatePlaylistScoresService;

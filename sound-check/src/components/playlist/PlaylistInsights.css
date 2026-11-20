@@ -1,5 +1,5 @@
 .backToPlaylistButton {
-    margin: 15px;
+    margin: 0;
     padding: 10px 20px;
     font-size: 14px;
     background-color: var(--header-bg, #282c34);
@@ -7,6 +7,38 @@
     border: none;
     border-radius: 5px;
     cursor: pointer;
+}
+
+.insights-top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 15px;
+}
+
+.insights-top-bar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.insights-total-score-grade {
+    margin-left: auto;
+    width: 68px;
+    height: 68px;
+    flex: 0 0 68px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    border-radius: 50%;
+    background-color: #000;
+    font-size: 36px;
+    font-weight: bold;
+    line-height: 1;
+    text-align: center;
 }
 
 .insights-header {
@@ -112,21 +144,32 @@ a:link, a:visited, a:hover, a:active {
 }
 
 .insights-total-score {
-    min-width: 300px;
-    flex-basis: calc(46% - 10px);
-    display: flex;
+    width: fit-content;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: max-content max-content;
     align-items: center;
     justify-content: center;
-    gap: 12px;
+    column-gap: 16px;
     text-align: center;
     font-weight: bold;
-    margin: 10px 0px 10px 0px;
+    margin: 10px auto;
 }
 
 .total-score-value {
+    grid-column: 1;
     margin: 0;
     font-size: 50px;
     font-weight: bold;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.insights-total-score .playlist-rank-badge {
+    grid-column: 2;
+    min-width: 0;
+    padding: 0;
+    margin-left: 0;
 }
 
 .playlist-rank-badge {

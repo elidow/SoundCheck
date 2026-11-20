@@ -23,8 +23,8 @@ load_dotenv()
 FILE_PATH = os.getenv("FILE_PATH", "")
 
 # ----- Edit these constants -----
-# PLAYLIST_ID = "4TJxu2T8yhztGBxVXcZscc" # halloween playlist
-PLAYLIST_ID = "5U0oLbGBu1H9c8qA7fqRw6" # fam engagement party playlist
+PLAYLIST_ID = "4TJxu2T8yhztGBxVXcZscc" # halloween playlist
+# PLAYLIST_ID = "5U0oLbGBu1H9c8qA7fqRw6" # fam engagement party playlist
 CROSSFADE_SECONDS = 6
 # -------------------------------
 
