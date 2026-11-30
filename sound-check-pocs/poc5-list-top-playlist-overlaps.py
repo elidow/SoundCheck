@@ -27,24 +27,23 @@ PLAYLIST_IDS = [
     "6UhrgogQHELnN58mBDVxwn",  # Route 66
     "3DeRYfh6fsMk1wIqwkzFFu",  # Keeping Hip Hop Alive
     "0RJnoMBqK1oHBUBc9oSSh8",  # Fall Faves🍂
-    "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Walk❄️
+    "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
     "3Z8iS4cgpKPjLjK4An3C7C",  # Sunny Side Up
     "4XdUpmbB7CSxcTxOkRwqCx",  # Chillin’
     "4TJxu2T8yhztGBxVXcZscc",  # Halloween Party🎃
+    "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
     "3MIINEazC0qConGlnnTzHs",  # Cookin’ in le kitchen👨‍🍳
     "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
     "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
     "0LIm00cImwBWA4Eh1YQVNJ",  # Neon Afterhours
     "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
     "0r159wi0VaTHhf5UQTA4kC",  # Electronic Drop & Squat
-    "4uepM1jcSoeZiZpXXoRwMR",  # Lovy Dovy
     "1WtkjsOuRIkRgUqGghwNUN",  # Past & Ponder
     "2lOGEW2BOlrHTJNzVL5iJt",  # Old School Rap
     "6DOYaLFNpFNkKGLYvxV1VH",  # Late Night Cruisin’
     "1skJPmdEzGEFRB7IzuDRUI",  # Vibin’
     "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
     "40YFsbabrtOA0R5yAnIm4n",  # Catch Me in my 2013 Toyota
-    "7AxpGCHMENwIARbiRmHBn4",  # New Wave Pop Electro
     "03zGlgvXumReR1ANODoa4K",  # Do you even lift bro?
     "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
     "5jVNEWLGhxMesaEMePYZvP",  # Teenage Hip Hop
@@ -66,45 +65,62 @@ PLAYLIST_IDS = [
 
 CRITICAL_NON_OVERLAP_GROUPS = {
     "Genres": [
-        "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
-        "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
-        "5aqO4oOIeO1dUmbbuQs4cv",  # Party Like It’s the 2010s
+        "5I9IzSAGggFIrlMJ4BFpWf",  # Nostalgia No-Skips
+        "6JHixirYEb14QwBxU7AIbk",  # Rock ‘N’ Roll for the Soul
         "3n4v6OvAby1Lw33gkJeTsP",  # Clubbin’ Like It’s the 2000s
-        "5jVNEWLGhxMesaEMePYZvP",  # Teenage Hip Hop
-        "2lOGEW2BOlrHTJNzVL5iJt",  # Old School Rap
-        "0r159wi0VaTHhf5UQTA4kC",  # Electronic Drop & Squat
+        "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
         "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
-        "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
+        "5aqO4oOIeO1dUmbbuQs4cv",  # Party Like It’s the 2010s
+        "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
         "0LIm00cImwBWA4Eh1YQVNJ",  # Neon Afterhours
+        "2lOGEW2BOlrHTJNzVL5iJt",  # Old School Rap
+        "5jVNEWLGhxMesaEMePYZvP",  # Teenage Hip Hop
         "3DeRYfh6fsMk1wIqwkzFFu",  # Keeping Hip Hop Alive
+        "0r159wi0VaTHhf5UQTA4kC",  # Electronic Drop & Squat
+        "7yGBUZ7ipeukmnbCTbi9wn",  # House Music
+        "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
         "77fS7Wfch71Bu2gDmhgN7v",  # Modern Indie
     ],
     "Seasons": [
         "3biZHV2VviAG3S8eAxzpMg",  # Summertime Throwbacks🏖️
         "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
         "5i3rkElJELHOIBVBWDoJfo",  # Peak Summah Bangers😎
+        "68vavUYXcUmxYbS5UahJ9p",  # Wave Bounce Funk Summer
         "5CFZQT8GgtuuBLQefEjqL3",  # Summer After Dark
         "0RJnoMBqK1oHBUBc9oSSh8",  # Fall Faves🍂
-        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Walk❄️
-        "68vavUYXcUmxYbS5UahJ9p",  # Wave Bounce Funk Summer
+        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
     ],
     "Feelings": [
         "3dIJQFCcrqVV7oUQVcuHrk",  # Positive Vibes Only
         "31UgcAYr5awTWFlvlqpSsO",  # Sad Boi Hours
-        "4uepM1jcSoeZiZpXXoRwMR",  # Lovy Dovy
         "1WtkjsOuRIkRgUqGghwNUN",  # Past & Ponder
         "3Z8iS4cgpKPjLjK4An3C7C",  # Sunny Side Up
+        "4XdUpmbB7CSxcTxOkRwqCx",  # Chillin’
     ],
     "Roadtrip": [
         "6UhrgogQHELnN58mBDVxwn",  # Route 66
         "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
-        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Walk❄️
+        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
     ],
-    "Mismatch": [
+    "Driving": [
+        "5wE3G7j9iuAo0gewRzZhYX",  # Passenger Princess Plays
+        "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
+    ],
+    "Hosting": [
+        "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
+        "6LQMakuxaNriYQHpjIoRHB",  # Groovy Tunes For Good Times
+        "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
+        "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
+    ],
+    "Misc": [
         "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
         "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
         "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
     ],
+    "Misc2": [
+        "5i3rkElJELHOIBVBWDoJfo",  # Peak Summah Bangers😎
+        "4TJxu2T8yhztGBxVXcZscc",  # Halloween Party🎃
+    ]
 }
 
 
