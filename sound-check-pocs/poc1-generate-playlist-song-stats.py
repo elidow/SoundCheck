@@ -4,7 +4,7 @@
 
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from dotenv import load_dotenv
 from spotify_web_api import SpotifyWebApi
@@ -62,6 +62,7 @@ def main():
     song_freq = {}
     artist_freq = {}
     album_freq = {}
+    playlist_songs_by_age = []
 
     # Calculate stats for each playlist based on songs
     print("Processing playlists...")
@@ -83,12 +84,38 @@ def main():
         # Process songs for frequency analysis
         for item in playlist_data["tracks"]["items"]:
             track = item.get("track")
-            if not track or not track.get("id"):
+            if not track:
                 continue
             
+            song_id = track.get("id", "")
+            song_name = track.get("name", "Unknown")
+            added_at = item.get("added_at")
+            if not isinstance(added_at, str):
+                added_at = ""
+
+            try:
+                added_timestamp = datetime.fromisoformat(added_at.replace("Z", "+00:00"))
+                added_date = added_timestamp.date()
+                if added_timestamp.tzinfo is None:
+                    added_timestamp = added_timestamp.replace(tzinfo=timezone.utc)
+                added_timestamp = added_timestamp.astimezone(timezone.utc)
+            except ValueError:
+                added_timestamp = None
+                added_date = None
+
+            playlist_songs_by_age.append({
+                "id": song_id,
+                "name": song_name,
+                "playlist": title,
+                "added_at": added_at,
+                "added_timestamp": added_timestamp,
+                "added_date": added_date,
+            })
+
             # Song frequency
-            song_id = track["id"]
-            song_name = track["name"]
+            if not song_id:
+                continue
+
             artist_name = track["artists"][0]["name"] if track["artists"] else "Unknown"
             artist_id = track["artists"][0]["id"] if track["artists"] else "Unknown"
             album_name = track["album"]["name"] if track.get("album") else "Unknown"
@@ -136,6 +163,35 @@ def main():
                     "artist": artist_name,
                     "playlists": {title: 1}
                 }
+
+    # Write playlist songs ordered by date added
+    print("Writing playlist songs ordered by age...")
+    playlist_songs_by_age.sort(key=lambda song: (
+        song["added_timestamp"] is None,
+        song["added_timestamp"] or datetime.max.replace(tzinfo=timezone.utc),
+    ))
+    year_counts = {}
+    dated_song_count = 0
+    for song in playlist_songs_by_age:
+        if song["added_date"] is None:
+            continue
+        year = song["added_date"].year
+        year_counts[year] = year_counts.get(year, 0) + 1
+        dated_song_count += 1
+
+    with open(filePath + 'playlist-songs/playlistSongsOrderedByAge.txt', 'w') as file:
+        file.write(f"Generated on {current_date}\n")
+        for year in sorted(year_counts):
+            percentage = year_counts[year] / dated_song_count * 100
+            percentage_text = f"{percentage:.2f}".rstrip("0").rstrip(".")
+            file.write(f"{year}: {percentage_text}%\n")
+
+        file.write("\nPlaylist songs ordered by date added (oldest to newest):\n")
+        file.write("Added At | Song Name | Playlist | Song ID\n")
+        for song in playlist_songs_by_age:
+            file.write(
+                f"{song['added_at'][:10] or 'Unknown'} | {song['name']} | {song['playlist']} | {song['id']}\n"
+            )
 
     # Write basic playlist stats
     print("Writing basic playlist stats...")
@@ -203,6 +259,7 @@ def main():
     end_time = time.time()
     total_time = end_time - start_time
     print(f"\nComplete!")
+    print(f"Wrote {len(playlist_songs_by_age)} total songs to playlistSongsOrderedByAge.txt")
     print(f"Wrote {len(song_freq_list)} unique songs to mostFrequentPlaylistSongs.txt")
     print(f"Wrote {len(artist_freq_list)} unique artists to mostFrequentPlaylistSongArtists.txt")
     print(f"Wrote {len(album_freq_list)} unique albums to mostFrequentPlaylistSongAlbums.txt")

@@ -80,6 +80,7 @@ CRITICAL_NON_OVERLAP_GROUPS = {
         "7yGBUZ7ipeukmnbCTbi9wn",  # House Music
         "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
         "77fS7Wfch71Bu2gDmhgN7v",  # Modern Indie
+        "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
     ],
     "Seasons": [
         "3biZHV2VviAG3S8eAxzpMg",  # Summertime Throwbacks🏖️

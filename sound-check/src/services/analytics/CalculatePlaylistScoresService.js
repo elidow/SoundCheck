@@ -280,7 +280,7 @@ const useCalculatePlaylistScoresService = () => {
      * Calculates score 0-100 on how diverse the playlist is by artist
      */
     const calculateArtistDiversityScore = useCallback((diversity) =>  {
-        const val = Math.floor(Number(diversity));
+        const val = Math.ceil(Number(diversity));
         return Math.max(0, Math.min(100, val));
     }, []);
 
