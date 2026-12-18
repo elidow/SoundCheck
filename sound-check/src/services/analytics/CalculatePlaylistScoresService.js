@@ -32,6 +32,12 @@ function normalizeDate(date, earlyDate, lateDate) {
     return Math.floor(Math.max(0, Math.min(100, ratio * 100)));
 }
 
+function isSameCalendarDay(date, otherDate) {
+    return date.getFullYear() === otherDate.getFullYear()
+        && date.getMonth() === otherDate.getMonth()
+        && date.getDate() === otherDate.getDate();
+}
+
 // applyLogisticDecay is used by multiple callbacks; define it before they are declared
 function applyLogisticDecay(x, k, midpoint) {
     const score = 100 / (1 + Math.exp(k * (x - midpoint)));
@@ -98,6 +104,8 @@ const useCalculatePlaylistScoresService = () => {
         const inputDate = new Date(date);
         const today = new Date();
 
+        if (isSameCalendarDay(inputDate, today)) return 100;
+
         const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24)); // difference in days
         const x = Math.max(daysDiff, 0);
         const midpoint = Math.round(1.5 * 365);
@@ -119,13 +127,17 @@ const useCalculatePlaylistScoresService = () => {
      *  - near 0 by ~365 days (clamped)
      */
     const calculateLastSongAddedDateScore = useCallback((date) => {
+        if (!date || !Number.isFinite(new Date(date).getTime())) return 0;
+
         const inputDate = new Date(date);
         const today = new Date();
+
+        if (isSameCalendarDay(inputDate, today)) return 100;
         
         const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24)); // difference in days
         const x = Math.max(daysDiff, 0);
-        const midpoint = Math.round(0.5 * 365);
-        const zeroClamp = 9 * 30;
+        const midpoint = 183;
+        const zeroClamp = 270;
         const k = 0.03;
 
         if (x >= zeroClamp) return 0;
@@ -148,6 +160,29 @@ const useCalculatePlaylistScoresService = () => {
     }, []);
 
     // --- User Relevance ---
+
+    /*
+     * calculateLastPlayedDateScore
+     * Calculates score 0-100 based on the last played date
+     */
+    const calculateLastPlayedDateScore = useCallback((date) => {
+        if (!date || !Number.isFinite(new Date(date).getTime())) return 0;
+
+        const inputDate = new Date(date);
+        const today = new Date();
+
+        if (isSameCalendarDay(inputDate, today)) return 100;
+
+        const daysDiff = Math.floor((today - inputDate) / (1000 * 60 * 60 * 24));
+        const x = Math.max(daysDiff, 0);
+        const midpoint = 120
+        const zeroClamp = 180;
+        const k = 0.04;
+
+        if (x >= zeroClamp) return 0;
+
+        return applyLogisticDecay(x, k, midpoint);
+    }, []);
 
     /*
      * calculateShortTermMostPlayedPercentageScore
@@ -187,31 +222,16 @@ const useCalculatePlaylistScoresService = () => {
     }, []);
 
     /*
-     * calculateTimesRecentlyPlayedScore
-     * Calculates score 0-100 on how many times the playlist was recently played
-     * Calculation: %
-     */
-    const calculateTimesRecentlyPlayedScore = useCallback((count) => {
-        if(Number(count) > 1) {
-            return 100;
-        } else if(Number(count) > 0) {
-            return 90;
-        }
-
-        return 0;
-    }, []);
-
-    /*
      * calculateTotalUserRelevanceScore
      * Calculates score 0-100 on how relevant the playlist is the user's activity
      */
     const calculateTotalUserRelevanceScore = useCallback((topSongsShortTermPercentageScore, topSongsMediumTermPercentageScore,
-                                            topSongsLongTermPercentageScore, savedSongPercentageScore, recentlyPlayedCountScore) => {
-        let temp = (topSongsShortTermPercentageScore * (10/35)) 
-            + (topSongsMediumTermPercentageScore * (10/35)) 
+                                            topSongsLongTermPercentageScore, savedSongPercentageScore, lastPlayedDateScore) => {
+        let temp = (lastPlayedDateScore * (10/35))
+            + (topSongsShortTermPercentageScore * (7.5/35)) 
+            + (topSongsMediumTermPercentageScore * (7.5/35)) 
             + (topSongsLongTermPercentageScore * (5/35))
-            + (savedSongPercentageScore * (5/35)) 
-            + (recentlyPlayedCountScore * (5/35));
+            + (savedSongPercentageScore * (5/35));
         
         return Number(temp).toFixed(1);
     }, []);
@@ -260,7 +280,7 @@ const useCalculatePlaylistScoresService = () => {
      * Calculates score 0-100 on how diverse the playlist is by artist
      */
     const calculateArtistDiversityScore = useCallback((diversity) =>  {
-        const val = Math.floor(Number(diversity));
+        const val = Math.ceil(Number(diversity));
         return Math.max(0, Math.min(100, val));
     }, []);
 
@@ -317,6 +337,26 @@ const useCalculatePlaylistScoresService = () => {
         return Number(temp).toFixed(1);
     }, []);
 
+    /*
+     * calculateTotalScoreGrade
+     * Converts a total score (0-100) to its letter grade
+     */
+    const calculateTotalScoreGrade = useCallback((score) => {
+        if (score >= 94) return "A+";
+        if (score >= 87) return "A";
+        if (score >= 80) return "A−";
+        if (score >= 73) return "B+";
+        if (score >= 67) return "B";
+        if (score >= 60) return "B−";
+        if (score >= 53) return "C+";
+        if (score >= 47) return "C";
+        if (score >= 40) return "C−";
+        if (score >= 33) return "D+";
+        if (score >= 27) return "D";
+        if (score >= 20) return "D−";
+        return "F";
+    }, []);
+
     // note: applyLogisticDecay is defined at module top-level and reused here
 
     return {
@@ -324,8 +364,8 @@ const useCalculatePlaylistScoresService = () => {
         calculateSongCountScore, calculateTwoYearOldPercentageScore, calculateAvgSongAddedDateScore,
         calculateLastSongAddedDateScore, calculateTotalMaintenanceScore,
         // User Relevance
-        calculateShortTermMostPlayedPercentageScore, calculateMediumTermMostPlayedPercentageScore, calculateLongTermMostPlayedPercentageScore,
-        calculateSavedSongPercentageScore, calculateTimesRecentlyPlayedScore, calculateTotalUserRelevanceScore,
+        calculateLastPlayedDateScore, calculateShortTermMostPlayedPercentageScore, calculateMediumTermMostPlayedPercentageScore,
+        calculateLongTermMostPlayedPercentageScore, calculateSavedSongPercentageScore, calculateTotalUserRelevanceScore,
         // General Relevance
         calculateAvgSongReleaseDateScore, calculateAvgSongPopularityScore, calculateTotalGeneralRelevanceScore,
         // Artist Diversity
@@ -333,7 +373,7 @@ const useCalculatePlaylistScoresService = () => {
         // Song Likeness
         calculateSongDurationVarianceScore, calculateSongReleaseDateVarianceScore, calculateTotalSongLikenessScore,
         // Total Score
-        calculateTotalScore };
+        calculateTotalScore, calculateTotalScoreGrade };
 }
 
 export default useCalculatePlaylistScoresService;

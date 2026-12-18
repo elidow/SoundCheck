@@ -4,6 +4,15 @@ import SpotifyWebService from '../spotify/SpotifyWebService';
 import useCalculatePlaylistStatsService from '../analytics/CalculatePlaylistStatsService';
 import useCalculatePlaylistScoresService from '../analytics/CalculatePlaylistScoresService';
 
+const LAST_PLAYED_DATES_KEY = 'spotify_last_played_dates';
+const getDefaultLastPlayedDate = () => {
+    const date = new Date();
+    date.setFullYear(date.getFullYear() - 1);
+    date.toLocaleDateString('fr-CA', { year: 'numeric', month: '2-digit', day: '2-digit' });
+    date.setHours(12, 0, 0, 0);
+    return date.toISOString();
+};
+
 /*
  * PlaylistDataManagerService
  * Functional component to manage all relevant playlist data and statistics
@@ -11,7 +20,7 @@ import useCalculatePlaylistScoresService from '../analytics/CalculatePlaylistSco
 const PlaylistDataManagerService = () => {
     const { retrievePlaylistsAndSongs, getPlaylistSongs } = SpotifyWebService();
     const { calculateSongTimeRangePercentage, calculateAverageSongDateAdded,
-            calculateMostPlayedByTimeRangePercentage, calculateSavedSongPercentage, calculateTimesRecentlyPlayed,
+            calculateMostPlayedByTimeRangePercentage, calculateSavedSongPercentage, calculateLastPlayedDate,
             calculateAverageSongReleaseDate, calculateAverageSongPopularity,
             calculateMostFrequentArtist, calculateArtistDiversity,
             calculateAverageSongDuration,
@@ -21,8 +30,8 @@ const PlaylistDataManagerService = () => {
         calculateSongCountScore, calculateTwoYearOldPercentageScore, calculateAvgSongAddedDateScore,
         calculateLastSongAddedDateScore, calculateTotalMaintenanceScore,
         // User Relevance
-        calculateShortTermMostPlayedPercentageScore, calculateMediumTermMostPlayedPercentageScore, calculateLongTermMostPlayedPercentageScore,
-        calculateSavedSongPercentageScore, calculateTimesRecentlyPlayedScore, calculateTotalUserRelevanceScore,
+        calculateLastPlayedDateScore, calculateShortTermMostPlayedPercentageScore, calculateMediumTermMostPlayedPercentageScore,
+        calculateLongTermMostPlayedPercentageScore, calculateSavedSongPercentageScore, calculateTotalUserRelevanceScore,
         // General Relevance
         calculateAvgSongReleaseDateScore, calculateAvgSongPopularityScore, calculateTotalGeneralRelevanceScore,
         // Artist Diversity
@@ -30,7 +39,7 @@ const PlaylistDataManagerService = () => {
         // Song Likeness
         calculateSongDurationVarianceScore, calculateSongReleaseDateVarianceScore, calculateTotalSongLikenessScore,
         // Total Score
-        calculateTotalScore } = useCalculatePlaylistScoresService();
+        calculateTotalScore, calculateTotalScoreGrade } = useCalculatePlaylistScoresService();
 
     /*
      * addSavedSongs
@@ -91,12 +100,66 @@ const PlaylistDataManagerService = () => {
         return songs.length > 0 ? fn(songs) : "N/A";
     };
 
+    const updateLastPlayedDates = (playlists, playlistSongs, recentlyPlayedSongs) => {
+        let savedDates = [];
+        try {
+            const storedValue = localStorage.getItem(LAST_PLAYED_DATES_KEY);
+            const parsedValue = storedValue ? JSON.parse(storedValue) : [];
+            if (parsedValue.length === 0) console.log("Parsed Value is null")
+            if (Array.isArray(parsedValue)) savedDates = parsedValue;
+        } catch (error) {
+            console.warn('Unable to read stored last played dates', error);
+        }
+
+        if (playlists.length === 0 && savedDates.length > 0) {
+            console.warn('No playlists returned; preserving stored last played dates');
+            return savedDates;
+        }
+
+        const savedDatesByPlaylistId = new Map(
+            savedDates
+                .filter(entry => entry?.playlistId)
+                .map(entry => [entry.playlistId, entry])
+        );
+
+        const updatedDates = playlists.map(playlist => {
+            const previousEntry = savedDatesByPlaylistId.get(playlist.id);
+            console.log('Last-played lookup', {
+                origin: window.location.origin,
+                playlistId: playlist.id,
+                previousEntry,
+            });
+            const detectedDate = calculateLastPlayedDate(
+                playlistSongs[playlist.id] || [], recentlyPlayedSongs
+            );
+
+            return {
+                playlistId: playlist.id,
+                playlistName: playlist.name,
+                dateLastPlayed: detectedDate || (previousEntry
+                    ? previousEntry.dateLastPlayed
+                    : getDefaultLastPlayedDate()),
+            };
+        });
+
+        try {
+            localStorage.setItem(LAST_PLAYED_DATES_KEY, JSON.stringify(updatedDates));
+        } catch (error) {
+            console.warn('Unable to store last played dates', error);
+        }
+
+        return updatedDates;
+    };
+
     /*
      * calculatePlaylistStats
      * Calculates all necessary playlist stats
      */
-    const computePlaylistStats = (playlists, playlistSongs, topSongs, savedSongs, recentlyPlayedSongs, dates) => {
+    const computePlaylistStats = (playlists, playlistSongs, topSongs, savedSongs, lastPlayedDates, dates) => {
         const stats = {};
+        const lastPlayedDatesByPlaylistId = new Map(
+            lastPlayedDates.map(entry => [entry.playlistId, entry.dateLastPlayed])
+        );
 
         playlists.forEach((playlist) => {
             const songs = playlistSongs[playlist.id] || [];
@@ -109,11 +172,11 @@ const PlaylistDataManagerService = () => {
                     lastAddedDate: withSongs(songs, (s) => s[s.length - 1].added_at),
                 },
                 userRelevance: {
+                    lastPlayedDate: lastPlayedDatesByPlaylistId.get(playlist.id),
                     topSongsShortTermPercentage: withSongs(songs, (s) => calculateMostPlayedByTimeRangePercentage(s, topSongs["short_term"])),
                     topSongsMediumTermPercentage: withSongs(songs, (s) => calculateMostPlayedByTimeRangePercentage(s, topSongs["medium_term"])),
                     topSongsLongTermPercentage: withSongs(songs, (s) => calculateMostPlayedByTimeRangePercentage(s, topSongs["long_term"])),
                     savedSongPercentage: withSongs(songs, (s) => calculateSavedSongPercentage(s, savedSongs)),
-                    recentlyPlayedCount: withSongs(songs, (s) => calculateTimesRecentlyPlayed(s, recentlyPlayedSongs)),
                 },
                 generalRelevance: {
                     averageReleaseDate: withSongs(songs, calculateAverageSongReleaseDate),
@@ -166,6 +229,9 @@ const PlaylistDataManagerService = () => {
             );
 
             // --- User Relevance Scores ---
+            const lastPlayedDateScore = calculateLastPlayedDateScore(
+                playlistStats[playlistId]["userRelevance"]["lastPlayedDate"]
+            );
             const topSongsShortTermPercentageScore = calculateShortTermMostPlayedPercentageScore(
                 playlistStats[playlistId]["userRelevance"]["topSongsShortTermPercentage"]
             );
@@ -178,13 +244,10 @@ const PlaylistDataManagerService = () => {
             const savedSongPercentageScore = calculateSavedSongPercentageScore(
                 playlistStats[playlistId]["userRelevance"]["savedSongPercentage"]
             );
-            const recentlyPlayedCountScore = calculateTimesRecentlyPlayedScore(
-                playlistStats[playlistId]["userRelevance"]["recentlyPlayedCount"]
-            );
 
             const totalUserRelevanceScore = calculateTotalUserRelevanceScore(
                 topSongsShortTermPercentageScore, topSongsMediumTermPercentageScore, topSongsLongTermPercentageScore,
-                savedSongPercentageScore, recentlyPlayedCountScore
+                savedSongPercentageScore, lastPlayedDateScore
             );
 
             // --- General Relevance Scores ---
@@ -221,6 +284,14 @@ const PlaylistDataManagerService = () => {
                 songDurationVarianceScore, releaseDateVarianceScore
             );
 
+            const totalScore = calculateTotalScore(
+                totalMaintenanceScore,
+                totalUserRelevanceScore,
+                totalGeneralRelevanceScore,
+                totalArtistDiversityScore,
+                totalSongLikenessScore
+            );
+
             // --- Assign Scores Object ---
             scores[playlistId] = {
                 maintenanceScores: {
@@ -235,7 +306,7 @@ const PlaylistDataManagerService = () => {
                     topSongsMediumTermPercentageScore,
                     topSongsLongTermPercentageScore,
                     savedSongPercentageScore,
-                    recentlyPlayedCountScore,
+                    lastPlayedDateScore,
                     totalUserRelevanceScore
                 },
                 generalRelevanceScores: {
@@ -252,13 +323,8 @@ const PlaylistDataManagerService = () => {
                     releaseDateVarianceScore,
                     totalSongLikenessScore
                 },
-                totalScore: calculateTotalScore(
-                    totalMaintenanceScore,
-                    totalUserRelevanceScore,
-                    totalGeneralRelevanceScore,
-                    totalArtistDiversityScore,
-                    totalSongLikenessScore
-                )
+                totalScore,
+                totalScoreGrade: calculateTotalScoreGrade(Number(totalScore))
             };
         });
 
@@ -384,15 +450,16 @@ const PlaylistDataManagerService = () => {
                 const { playlists, playlistSongs, topSongs, savedSongs, recentlyPlayedSongs, userProfile } = await retrievePlaylistsAndSongs(setLoadingMessage);
                 addSavedSongs(playlistSongs, savedSongs);
                 addTopSongs(playlistSongs, topSongs);
+                const lastPlayedDates = updateLastPlayedDates(playlists, playlistSongs, recentlyPlayedSongs);
 
                 const dates = getDates();
 
                 setLoadingMessage && setLoadingMessage("Calculating playlist statistics...");
-                const playlistStats = computePlaylistStats(playlists, playlistSongs, topSongs, savedSongs, recentlyPlayedSongs, dates);
+                const playlistStats = computePlaylistStats(playlists, playlistSongs, topSongs, savedSongs, lastPlayedDates, dates);
                 const playlistScores = computePlaylistScores(playlists, playlistStats);
                 const metaStats = computeMetaStats(playlists, playlistSongs, savedSongs, playlistScores, userProfile);
 
-            return { playlists, playlistSongs, playlistStats, playlistScores, metaStats, topSongs, savedSongs, recentlyPlayedSongs }
+            return { playlists, playlistSongs, playlistStats, playlistScores, metaStats, topSongs, savedSongs, lastPlayedDates }
         } catch (error) {
             console.error("Error in service")
             throw error;
@@ -403,7 +470,7 @@ const PlaylistDataManagerService = () => {
      * refreshSinglePlaylist
      * Refreshes songs, stats, and scores for a specific playlist only
      */
-    const refreshSinglePlaylist = async (playlistId, topSongs, savedSongs, recentlyPlayedSongs) => {
+    const refreshSinglePlaylist = async (playlistId, topSongs, savedSongs, lastPlayedDates) => {
         try {
             // getPlaylistSongs expects an array of playlist objects, so fetch just this one
             const playlistSongsResult = await getPlaylistSongs([{ id: playlistId }]);
@@ -418,7 +485,7 @@ const PlaylistDataManagerService = () => {
             }));
             
             const dates = getDates();
-            const playlistStats = computePlaylistStats([{ id: playlistId }], { [playlistId]: enrichedSongs }, topSongs, savedSongs, recentlyPlayedSongs, dates);
+            const playlistStats = computePlaylistStats([{ id: playlistId }], { [playlistId]: enrichedSongs }, topSongs, savedSongs, lastPlayedDates, dates);
             const playlistScores = computePlaylistScores([{ id: playlistId }], playlistStats);
             
             return { playlistId, songs: enrichedSongs, stats: playlistStats[playlistId], scores: playlistScores[playlistId] };

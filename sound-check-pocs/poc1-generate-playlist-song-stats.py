@@ -4,7 +4,7 @@
 
 import os
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 from dateutil.relativedelta import relativedelta
 from dotenv import load_dotenv
 from spotify_web_api import SpotifyWebApi
@@ -14,8 +14,9 @@ filePath = os.getenv("FILE_PATH")
 
 # Class for Playlist Stats
 class PlaylistStats:
-    def __init__(self, title, tracks, outdated, recent, somewhat_recent):
+    def __init__(self, title, playlist_id, tracks, outdated, recent, somewhat_recent):
         self.title = title
+        self.playlist_id = playlist_id
         self.tracks = tracks
         self.outdated = outdated
         self.recent = recent
@@ -61,6 +62,8 @@ def main():
     song_freq = {}
     artist_freq = {}
     album_freq = {}
+    playlist_songs_by_age = []
+    playlist_songs_by_popularity = {}
 
     # Calculate stats for each playlist based on songs
     print("Processing playlists...")
@@ -77,19 +80,58 @@ def main():
         outdatedPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, "2000-01-01", twoYearsAgoFormatted), 4)) * 100
         recentPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, sixMonthsAgoFormatted, todayFormatted), 4)) * 100
         somewhatRecentPercentage = (round(calcPlaylistSongsAddedInRangePercentage(playlist_data, twoYearsAgoFormatted, sixMonthsAgoFormatted), 4)) * 100
-        playlistStats.append(PlaylistStats(title, tracks, outdatedPercentage, recentPercentage, somewhatRecentPercentage))
+        playlistStats.append(PlaylistStats(title, playlist_id, tracks, outdatedPercentage, recentPercentage, somewhatRecentPercentage))
 
         # Process songs for frequency analysis
         for item in playlist_data["tracks"]["items"]:
             track = item.get("track")
-            if not track or not track.get("id"):
+            if not track:
                 continue
             
+            song_id = track.get("id", "")
+            song_name = track.get("name", "Unknown")
+            artists = track.get("artists", [])
+            artist_name = artists[0].get("name", "Unknown") if artists else "Unknown"
+            added_at = item.get("added_at")
+            if not isinstance(added_at, str):
+                added_at = ""
+
+            try:
+                added_timestamp = datetime.fromisoformat(added_at.replace("Z", "+00:00"))
+                added_date = added_timestamp.date()
+                if added_timestamp.tzinfo is None:
+                    added_timestamp = added_timestamp.replace(tzinfo=timezone.utc)
+                added_timestamp = added_timestamp.astimezone(timezone.utc)
+            except ValueError:
+                added_timestamp = None
+                added_date = None
+
+            playlist_songs_by_age.append({
+                "id": song_id,
+                "name": song_name,
+                "artist": artist_name,
+                "playlist": title,
+                "added_at": added_at,
+                "added_timestamp": added_timestamp,
+                "added_date": added_date,
+            })
+
             # Song frequency
-            song_id = track["id"]
-            song_name = track["name"]
-            artist_name = track["artists"][0]["name"] if track["artists"] else "Unknown"
-            artist_id = track["artists"][0]["id"] if track["artists"] else "Unknown"
+            if not song_id:
+                continue
+
+            if song_id in playlist_songs_by_popularity:
+                playlist_songs_by_popularity[song_id]["playlists"].add(title)
+            else:
+                playlist_songs_by_popularity[song_id] = {
+                    "id": song_id,
+                    "name": song_name,
+                    "artist": artist_name,
+                    "popularity": track.get("popularity", 0),
+                    "playlists": {title},
+                }
+
+            artist_id = artists[0].get("id", "Unknown") if artists else "Unknown"
             album_name = track["album"]["name"] if track.get("album") else "Unknown"
             album_id = track["album"]["id"] if track.get("album") else "Unknown"
             
@@ -136,6 +178,68 @@ def main():
                     "playlists": {title: 1}
                 }
 
+    # Write playlist songs ordered by date added
+    print("Writing playlist songs ordered by age...")
+    playlist_songs_by_age.sort(key=lambda song: (
+        song["added_timestamp"] is None,
+        song["added_timestamp"] or datetime.max.replace(tzinfo=timezone.utc),
+    ))
+    year_counts = {}
+    dated_song_count = 0
+    for song in playlist_songs_by_age:
+        if song["added_date"] is None:
+            continue
+        year = song["added_date"].year
+        year_counts[year] = year_counts.get(year, 0) + 1
+        dated_song_count += 1
+
+    with open(filePath + 'playlist-songs/playlistSongsOrderedByAge.txt', 'w') as file:
+        file.write(f"Generated on {current_date}\n")
+        for year in sorted(year_counts):
+            percentage = year_counts[year] / dated_song_count * 100
+            percentage_text = f"{percentage:.2f}".rstrip("0").rstrip(".")
+            file.write(f"{year}: {percentage_text}%\n")
+
+        file.write("\nPlaylist songs ordered by date added (oldest to newest):\n")
+        file.write("Added At | Song Name | Artist | Playlist | Song ID\n")
+        for song in playlist_songs_by_age:
+            song_name = song["name"].replace("|", "\\|")
+            artist_name = song["artist"].replace("|", "\\|")
+            playlist_name = song["playlist"].replace("|", "\\|")
+            file.write(
+                f"{song['added_at'][:10] or 'Unknown'} | {song_name} | {artist_name} | {playlist_name} | {song['id']}\n"
+            )
+
+    # Write unique playlist songs ordered by popularity
+    print("Writing playlist songs ordered by popularity...")
+    songs_by_popularity = sorted(
+        playlist_songs_by_popularity.values(),
+        key=lambda song: (-song["popularity"], song["name"]),
+    )
+    popularity_band_counts = {band: 0 for band in range(90, -1, -10)}
+    for song in songs_by_popularity:
+        popularity = song["popularity"]
+        band = 90 if popularity >= 90 else (popularity // 10) * 10
+        popularity_band_counts[band] += 1
+
+    with open(filePath + 'playlist-songs/playlistSongsOrderedByPopularity.txt', 'w') as file:
+        file.write(f"Generated on {current_date}\n")
+        for band, count in popularity_band_counts.items():
+            percentage = count / len(songs_by_popularity) * 100 if songs_by_popularity else 0
+            percentage_text = f"{percentage:.2f}".rstrip("0").rstrip(".")
+            band_label = "90s+" if band == 90 else f"{band}s"
+            file.write(f"{band_label}: {percentage_text}%\n")
+
+        file.write("\nPlaylist songs ordered by popularity (highest to lowest):\n")
+        file.write("Popularity | Song Name | Artist | Playlists | Song ID\n")
+        for song in songs_by_popularity:
+            playlists_str = ", ".join(sorted(song["playlists"])).replace("|", "\\|")
+            song_name = song["name"].replace("|", "\\|")
+            artist_name = song["artist"].replace("|", "\\|")
+            file.write(
+                f"{song['popularity']} | {song_name} | {artist_name} | {playlists_str} | {song['id']}\n"
+            )
+
     # Write basic playlist stats
     print("Writing basic playlist stats...")
     sortedByTracks = sorted(playlistStats, key=lambda playlist: playlist.tracks, reverse=True)
@@ -145,7 +249,12 @@ def main():
 
     with open(filePath + 'playlist-songs/basicPlaylistStats.txt', 'w') as file:
         file.write(f"Generated on {current_date}\n")
-        file.write("Playlists Ordered by # of Tracks:\n")
+        file.write("Data:\n")
+        file.write("Playlists + IDs:\n")
+        for playlist in playlistStats:
+            file.write(f"{playlist.title} | {playlist.playlist_id}\n")
+
+        file.write("\nPlaylists Ordered by # of Tracks:\n")
         for playlist in sortedByTracks:
             file.write(f"{playlist.title}: {playlist.tracks}\n")
         
@@ -197,6 +306,8 @@ def main():
     end_time = time.time()
     total_time = end_time - start_time
     print(f"\nComplete!")
+    print(f"Wrote {len(playlist_songs_by_age)} total songs to playlistSongsOrderedByAge.txt")
+    print(f"Wrote {len(songs_by_popularity)} unique songs to playlistSongsOrderedByPopularity.txt")
     print(f"Wrote {len(song_freq_list)} unique songs to mostFrequentPlaylistSongs.txt")
     print(f"Wrote {len(artist_freq_list)} unique artists to mostFrequentPlaylistSongArtists.txt")
     print(f"Wrote {len(album_freq_list)} unique albums to mostFrequentPlaylistSongAlbums.txt")

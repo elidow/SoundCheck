@@ -4,10 +4,9 @@ POC8 - List playlist song timestamps
 
 Creates two files:
  - playlistSongsWithTimestamps.txt
- - playlistSongsWithCrossfadeTimestamps.txt
 
 Each line format:
-  {Song Name} {Song Artist} {Song Length} {Playlist_Timestamp}
+  {Song Name} {Song Artist} {Song Length} {Playlist_Timestamp} {Playlist_Timestamp_With_Crossfade}
 
 Constants to set below: PLAYLIST_ID, CROSSFADE_SECONDS
 
@@ -19,12 +18,13 @@ import time
 from datetime import datetime
 from dotenv import load_dotenv
 from spotify_web_api import SpotifyWebApi
+from spotify_playlist_config import poc4_halloween_playlist_id
 
 load_dotenv()
 FILE_PATH = os.getenv("FILE_PATH", "")
 
 # ----- Edit these constants -----
-PLAYLIST_ID = "4TJxu2T8yhztGBxVXcZscc"
+PLAYLIST_ID = poc4_halloween_playlist_id
 CROSSFADE_SECONDS = 6
 # -------------------------------
 

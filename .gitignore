@@ -12,6 +12,10 @@ node_modules
 # Ignore personal data and personal files folder in the poc
 sound-check-pocs/personal_data/
 sound-check-pocs/__pycache__/
+sound-check-pocs/spotify_playlist_config.py
+
+# auth
+.spotify_tokens
 
 # auth
 .spotify_tokens
