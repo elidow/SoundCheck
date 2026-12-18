@@ -67,9 +67,9 @@ CRITICAL_NON_OVERLAP_GROUPS = {
     "Genres": [
         "5I9IzSAGggFIrlMJ4BFpWf",  # Nostalgia No-Skips
         "6JHixirYEb14QwBxU7AIbk",  # Rock ‘N’ Roll for the Soul
+        "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
         "3n4v6OvAby1Lw33gkJeTsP",  # Clubbin’ Like It’s the 2000s
         "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
-        "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
         "5aqO4oOIeO1dUmbbuQs4cv",  # Party Like It’s the 2010s
         "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
         "0LIm00cImwBWA4Eh1YQVNJ",  # Neon Afterhours
@@ -98,6 +98,17 @@ CRITICAL_NON_OVERLAP_GROUPS = {
         "3Z8iS4cgpKPjLjK4An3C7C",  # Sunny Side Up
         "4XdUpmbB7CSxcTxOkRwqCx",  # Chillin’
     ],
+    "Hosting": [
+        "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
+        "6LQMakuxaNriYQHpjIoRHB",  # Groovy Tunes For Good Times
+        "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
+        "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
+    ],
+    "Rap": [
+        "40YFsbabrtOA0R5yAnIm4n",  # Catch Me in my 2013 Toyota
+        "03zGlgvXumReR1ANODoa4K",  # Do you even lift bro?
+        "1skJPmdEzGEFRB7IzuDRUI",  # Vibin’
+    ],
     "Roadtrip": [
         "6UhrgogQHELnN58mBDVxwn",  # Route 66
         "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
@@ -106,12 +117,6 @@ CRITICAL_NON_OVERLAP_GROUPS = {
     "Driving": [
         "5wE3G7j9iuAo0gewRzZhYX",  # Passenger Princess Plays
         "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
-    ],
-    "Hosting": [
-        "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
-        "6LQMakuxaNriYQHpjIoRHB",  # Groovy Tunes For Good Times
-        "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
-        "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
     ],
     "Misc": [
         "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s

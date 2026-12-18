@@ -63,6 +63,7 @@ def main():
     artist_freq = {}
     album_freq = {}
     playlist_songs_by_age = []
+    playlist_songs_by_popularity = {}
 
     # Calculate stats for each playlist based on songs
     print("Processing playlists...")
@@ -89,6 +90,8 @@ def main():
             
             song_id = track.get("id", "")
             song_name = track.get("name", "Unknown")
+            artists = track.get("artists", [])
+            artist_name = artists[0].get("name", "Unknown") if artists else "Unknown"
             added_at = item.get("added_at")
             if not isinstance(added_at, str):
                 added_at = ""
@@ -106,6 +109,7 @@ def main():
             playlist_songs_by_age.append({
                 "id": song_id,
                 "name": song_name,
+                "artist": artist_name,
                 "playlist": title,
                 "added_at": added_at,
                 "added_timestamp": added_timestamp,
@@ -116,8 +120,18 @@ def main():
             if not song_id:
                 continue
 
-            artist_name = track["artists"][0]["name"] if track["artists"] else "Unknown"
-            artist_id = track["artists"][0]["id"] if track["artists"] else "Unknown"
+            if song_id in playlist_songs_by_popularity:
+                playlist_songs_by_popularity[song_id]["playlists"].add(title)
+            else:
+                playlist_songs_by_popularity[song_id] = {
+                    "id": song_id,
+                    "name": song_name,
+                    "artist": artist_name,
+                    "popularity": track.get("popularity", 0),
+                    "playlists": {title},
+                }
+
+            artist_id = artists[0].get("id", "Unknown") if artists else "Unknown"
             album_name = track["album"]["name"] if track.get("album") else "Unknown"
             album_id = track["album"]["id"] if track.get("album") else "Unknown"
             
@@ -187,10 +201,43 @@ def main():
             file.write(f"{year}: {percentage_text}%\n")
 
         file.write("\nPlaylist songs ordered by date added (oldest to newest):\n")
-        file.write("Added At | Song Name | Playlist | Song ID\n")
+        file.write("Added At | Song Name | Artist | Playlist | Song ID\n")
         for song in playlist_songs_by_age:
+            song_name = song["name"].replace("|", "\\|")
+            artist_name = song["artist"].replace("|", "\\|")
+            playlist_name = song["playlist"].replace("|", "\\|")
             file.write(
-                f"{song['added_at'][:10] or 'Unknown'} | {song['name']} | {song['playlist']} | {song['id']}\n"
+                f"{song['added_at'][:10] or 'Unknown'} | {song_name} | {artist_name} | {playlist_name} | {song['id']}\n"
+            )
+
+    # Write unique playlist songs ordered by popularity
+    print("Writing playlist songs ordered by popularity...")
+    songs_by_popularity = sorted(
+        playlist_songs_by_popularity.values(),
+        key=lambda song: (-song["popularity"], song["name"]),
+    )
+    popularity_band_counts = {band: 0 for band in range(90, -1, -10)}
+    for song in songs_by_popularity:
+        popularity = song["popularity"]
+        band = 90 if popularity >= 90 else (popularity // 10) * 10
+        popularity_band_counts[band] += 1
+
+    with open(filePath + 'playlist-songs/playlistSongsOrderedByPopularity.txt', 'w') as file:
+        file.write(f"Generated on {current_date}\n")
+        for band, count in popularity_band_counts.items():
+            percentage = count / len(songs_by_popularity) * 100 if songs_by_popularity else 0
+            percentage_text = f"{percentage:.2f}".rstrip("0").rstrip(".")
+            band_label = "90s+" if band == 90 else f"{band}s"
+            file.write(f"{band_label}: {percentage_text}%\n")
+
+        file.write("\nPlaylist songs ordered by popularity (highest to lowest):\n")
+        file.write("Popularity | Song Name | Artist | Playlists | Song ID\n")
+        for song in songs_by_popularity:
+            playlists_str = ", ".join(sorted(song["playlists"])).replace("|", "\\|")
+            song_name = song["name"].replace("|", "\\|")
+            artist_name = song["artist"].replace("|", "\\|")
+            file.write(
+                f"{song['popularity']} | {song_name} | {artist_name} | {playlists_str} | {song['id']}\n"
             )
 
     # Write basic playlist stats
@@ -260,6 +307,7 @@ def main():
     total_time = end_time - start_time
     print(f"\nComplete!")
     print(f"Wrote {len(playlist_songs_by_age)} total songs to playlistSongsOrderedByAge.txt")
+    print(f"Wrote {len(songs_by_popularity)} unique songs to playlistSongsOrderedByPopularity.txt")
     print(f"Wrote {len(song_freq_list)} unique songs to mostFrequentPlaylistSongs.txt")
     print(f"Wrote {len(artist_freq_list)} unique artists to mostFrequentPlaylistSongArtists.txt")
     print(f"Wrote {len(album_freq_list)} unique albums to mostFrequentPlaylistSongAlbums.txt")

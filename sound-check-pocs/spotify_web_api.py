@@ -340,6 +340,68 @@ class SpotifyWebApi:
 
         raise Exception("Failed to get playlist after retries")
 
+    def remove_playlist_items(self, playlist_id, track_uris, snapshot_id):
+        """Remove playlist tracks by URI, using the latest snapshot between batches.
+
+        The access token must have the playlist-modify-private or
+        playlist-modify-public scope, depending on the playlist.
+        """
+        if not isinstance(track_uris, (list, tuple)):
+            raise TypeError("track_uris must be a list or tuple of Spotify URIs")
+        if not track_uris:
+            return snapshot_id
+        if not snapshot_id:
+            raise ValueError("A playlist snapshot_id is required to remove items")
+        if any(not isinstance(uri, str) or not uri.strip() for uri in track_uris):
+            raise ValueError("Every playlist item must have a non-empty Spotify URI")
+
+        url = f"https://api.spotify.com/v1/playlists/{playlist_id}/items"
+        headers = self._get_headers()
+        current_snapshot_id = snapshot_id
+        max_retries = 3
+
+        for start in range(0, len(track_uris), 100):
+            batch = track_uris[start:start + 100]
+            payload = {
+                "items": [{"uri": uri} for uri in batch],
+                "snapshot_id": current_snapshot_id,
+            }
+
+            for attempt in range(max_retries):
+                try:
+                    response = requests.delete(url, headers=headers, json=payload)
+                except requests.RequestException as exc:
+                    if attempt == max_retries - 1:
+                        raise Exception(f"Failed to remove playlist items: {exc}") from exc
+                    time.sleep(1 * (attempt + 1))
+                    continue
+
+                if response.status_code == 401:
+                    self.refresh_access_token()
+                    headers = self._get_headers()
+                    response = requests.delete(url, headers=headers, json=payload)
+
+                if response.status_code in {429, 500, 502, 503, 504} and attempt < max_retries - 1:
+                    time.sleep(1 * (attempt + 1))
+                    continue
+
+                if response.status_code != 200:
+                    raise Exception(
+                        f"Failed to remove playlist items: {response.status_code}, {response.text}"
+                    )
+
+                response_data = response.json()
+                if not isinstance(response_data, dict):
+                    raise Exception("Spotify returned an unexpected response when removing playlist items")
+                current_snapshot_id = response_data.get("snapshot_id")
+                if not current_snapshot_id:
+                    raise Exception("Spotify response did not include a playlist snapshot_id")
+                break
+            else:
+                raise Exception("Failed to remove playlist items after retries")
+
+        return current_snapshot_id
+
     def get_saved_songs(self):
         saved_songs = []
         url = "https://api.spotify.com/v1/me/tracks"
@@ -381,17 +443,27 @@ class SpotifyWebApi:
 
         return saved_songs
 
-    def get_top_songs(self, time_range="medium_term"):  # time_range: short_term, medium_term, long_term
+    def get_top_songs(self, time_range="medium_term", offset=0, max_results=5000):
+        """Get up to max_results top tracks, starting at the zero-based offset."""
+        if not isinstance(offset, int) or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+        if not isinstance(max_results, int) or max_results < 0:
+            raise ValueError("max_results must be a non-negative integer")
+
         top_songs = []
         url = "https://api.spotify.com/v1/me/top/tracks"
-        params = {"time_range": time_range, "limit": 50, "offset": 0}
+        params = {"time_range": time_range, "limit": 50, "offset": offset}
         max_retries = 3
-        i = 0
+        max_pages = (max_results + 49) // 50
+        pages_fetched = 0
 
-        while url and i < 100:
+        while url and len(top_songs) < max_results and pages_fetched < max_pages:
+            request_params = params if pages_fetched == 0 else None
             for attempt in range(max_retries):
                 try:
-                    response = requests.get(url, headers=self._get_headers(), params=params)
+                    response = requests.get(
+                        url, headers=self._get_headers(), params=request_params
+                    )
                 except requests.RequestException as exc:
                     if attempt == max_retries - 1:
                         raise Exception(f"Failed to get top songs: {exc}") from exc
@@ -401,7 +473,9 @@ class SpotifyWebApi:
                 if response.status_code == 401:
                     # Try to refresh token and retry
                     self.refresh_access_token()
-                    response = requests.get(url, headers=self._get_headers(), params=params)
+                    response = requests.get(
+                        url, headers=self._get_headers(), params=request_params
+                    )
 
                 if response.status_code in {429, 500, 502, 503, 504} and attempt < max_retries - 1:
                     time.sleep(1 * (attempt + 1))
@@ -411,9 +485,17 @@ class SpotifyWebApi:
                     raise Exception(f"Failed to get top songs: {response.status_code}, {response.text}")
 
                 data = response.json()
-                top_songs.extend(data['items'])
+                items = data.get("items")
+                if not isinstance(items, list):
+                    raise Exception("Unexpected response format when fetching top songs")
+                if not items:
+                    url = None
+                    break
+
+                remaining = max_results - len(top_songs)
+                top_songs.extend(items[:remaining])
                 url = data.get('next')
-                i += 1
+                pages_fetched += 1
                 break
             else:
                 raise Exception("Failed to get top songs after retries")
