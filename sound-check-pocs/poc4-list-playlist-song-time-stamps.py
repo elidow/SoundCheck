@@ -4,10 +4,9 @@ POC8 - List playlist song timestamps
 
 Creates two files:
  - playlistSongsWithTimestamps.txt
- - playlistSongsWithCrossfadeTimestamps.txt
 
 Each line format:
-  {Song Name} {Song Artist} {Song Length} {Playlist_Timestamp}
+  {Song Name} {Song Artist} {Song Length} {Playlist_Timestamp} {Playlist_Timestamp_With_Crossfade}
 
 Constants to set below: PLAYLIST_ID, CROSSFADE_SECONDS
 
@@ -19,12 +18,13 @@ import time
 from datetime import datetime
 from dotenv import load_dotenv
 from spotify_web_api import SpotifyWebApi
+from spotify_playlist_config import poc4_halloween_playlist_id
 
 load_dotenv()
 FILE_PATH = os.getenv("FILE_PATH", "")
 
 # ----- Edit these constants -----
-PLAYLIST_ID = "4TJxu2T8yhztGBxVXcZscc"
+PLAYLIST_ID = poc4_halloween_playlist_id
 CROSSFADE_SECONDS = 6
 # -------------------------------
 
@@ -39,12 +39,7 @@ def main():
 
     scope = "playlist-read-private playlist-read-collaborative"
     api = SpotifyWebApi(scope=scope)
-    code_verifier = api.generate_code_verifier()
-    code_challenge = api.generate_code_challenge(code_verifier)
-    authorization_url = api.get_authorization_url(code_challenge)
-    print("Go to this URL and authorize the app:\n", authorization_url)
-    authorization_code = input("Enter the code from the redirect URL: ").strip()
-    api.get_token_pkce(authorization_code, code_verifier)
+    api.authorize_with_pkce()
 
     print(f"Fetching playlist {PLAYLIST_ID}...")
     playlist = api.get_playlist(PLAYLIST_ID)

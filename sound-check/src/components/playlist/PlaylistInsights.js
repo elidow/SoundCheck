@@ -6,6 +6,14 @@ import useRenderUtils from '../../util/RenderUtils';
 import { statMap } from '../../util/StatMaps'
 import './PlaylistInsights.css';
 
+const GRADE_TO_SCORE = {
+    A: 100,
+    B: 75,
+    C: 50,
+    D: 25,
+    F: 0
+};
+
 /*
  * PlaylistInsights
  * Component for rendering playlist insights including stats, scores, and song data
@@ -28,6 +36,28 @@ const PlaylistInsights = ({
     const [isRefreshing, setIsRefreshing] = useState(false);
     
     const { refreshPlaylistData } = useSoundCheckContext();
+
+    const mapScoreToColor = (score) => {
+        let r, g, b = 0;
+        const value = Math.max(0, Math.min(100, score));
+
+        if (value < 50) {
+            r = 255;
+            g = Math.round(5.1 * value);
+            b = 0;
+        } else {
+            g = 255;
+            r = Math.round(510 - 5.1 * value);
+            b = 0;
+        }
+
+        return `rgb(${r},${g},${b})`;
+    };
+
+    const mapGradeToColor = (grade) => {
+        const score = GRADE_TO_SCORE[grade?.[0]];
+        return score === undefined ? undefined : mapScoreToColor(score);
+    };
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -140,12 +170,7 @@ const PlaylistInsights = ({
      * Looks up the display name from statMap using the statKey
      */
     const getDisplayName = (statKey) => {
-        for (const [displayName, config] of Object.entries(statMap)) {
-            if (config.statKey === statKey) {
-                return displayName;
-            }
-        }
-        return statKey; // fallback to developer name if not found
+        return statMap[statKey]?.displayName || statKey;
     };
 
     /*
@@ -173,19 +198,12 @@ const PlaylistInsights = ({
                         const scoreKey = `${key}Score`;
                         const score = playlistScores && playlistScores[scoreKey];
                         const displayName = getDisplayName(key);
-                        
-                        let statValue;
-                        if (key.includes("mostFrequentArtistBy")) {
-                            statValue = `${value?.artistName}: ${value?.artistCount}`;
-                        } else if (displayName && statMap[displayName]?.type === "dateTime") {
-                            statValue = String(value)?.substring(0, 10) || String(value);
-                        } else {
-                            statValue = String(value);
-                        }
+                        const statType = statMap[key]?.type;
+                        const statValue = renderFormattedStatValue(value, statType);
 
                         return (
                             <div className="stat-box" key={key}>
-                                <div className="stat-box-title">{displayName}:</div>
+                                <div className="stat-box-title" title={statMap[key]?.description}>{displayName}:</div>
                                 <div className="stat-box-value">{statValue}</div>
                                 {score !== undefined ? (
                                     <div className="stat-box-score">{score}</div>
@@ -199,20 +217,32 @@ const PlaylistInsights = ({
         );
     };
 
-    const { renderSortArrow } = useRenderUtils();
+    const { formatDateTimeString, renderFormattedStatValue, renderSortArrow } = useRenderUtils();
 
     return (
         <div className="insights">
             <PageHeader title="Playlist Insights" />
-            <button className="backToPlaylistButton" onClick={onBack}>- Back to Playlists</button>
-            <button 
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="refresh-button"
-                title="Refresh playlist data from Spotify"
-            >
-                {isRefreshing ? '⟳ Refreshing...' : '⟳ Refresh'}
-            </button>
+            <div className="insights-top-bar">
+                <div className="insights-top-bar-actions">
+                    <button className="backToPlaylistButton" onClick={onBack}>- Back to Playlists</button>
+                    <button
+                        onClick={handleRefresh}
+                        disabled={isRefreshing}
+                        className="refresh-button"
+                        title="Refresh playlist data from Spotify"
+                    >
+                        {isRefreshing ? '⟳ Refreshing...' : '⟳ Refresh'}
+                    </button>
+                </div>
+                {playlistScores.totalScoreGrade && (
+                    <span
+                        className="insights-total-score-grade"
+                        style={{ color: mapGradeToColor(playlistScores.totalScoreGrade) }}
+                    >
+                        {playlistScores.totalScoreGrade}
+                    </span>
+                )}
+            </div>
             <header className="insights-header">
                 <p className="insights-header-playlist-name">
                     <a href={playlist.external_urls.spotify} target="_blank" rel="noopener noreferrer">{playlist.name}</a>
@@ -250,7 +280,7 @@ const PlaylistInsights = ({
                                 <th onClick={() => handleSort('album')}>Album {renderSortArrow('album', sortBy, isAscending)}</th>
                                 <th onClick={() => handleSort('added')}>Song Added {renderSortArrow('added', sortBy, isAscending)}</th>
                                 <th onClick={() => handleSort('release')}>Song Release {renderSortArrow('release', sortBy, isAscending)}</th>
-                                <th onClick={() => handleSort('length')}>Duration {renderSortArrow('length', sortBy, isAscending)}</th>
+                                <th onClick={() => handleSort('length')}>Length {renderSortArrow('length', sortBy, isAscending)}</th>
                                 <th onClick={() => handleSort('popularity')}>Popularity {renderSortArrow('popularity', sortBy, isAscending)}</th>
                                 <th onClick={() => handleSort('top')}>Top {renderSortArrow('top', sortBy, isAscending)}</th>
                                 <th onClick={() => handleSort('saved')}>Saved {renderSortArrow('saved', sortBy, isAscending)}</th>
@@ -263,8 +293,8 @@ const PlaylistInsights = ({
                                     <td><a href={song.track.external_urls.spotify} target="_blank" rel="noopener noreferrer">{song.track.name}</a></td>
                                     <td>{song.track.artists[0].name}</td>
                                     <td>{song.track.album.name}</td>
-                                    <td>{song.added_at?.substring(0, 10)}</td>
-                                    <td>{song.track.album.release_date}</td>
+                                    <td>{formatDateTimeString(song.added_at)}</td>
+                                    <td>{formatDateTimeString(song.track.album.release_date)}</td>
                                     <td>
                                         {Math.floor((song.track.duration_ms / 1000) / 60)}:
                                         {Math.floor((song.track.duration_ms / 1000) % 60)
