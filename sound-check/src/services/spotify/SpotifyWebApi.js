@@ -69,18 +69,6 @@ const isInsufficientScopeError = (err) => {
     return err?.response?.status === 403 && /insufficient|scope/i.test(error);
 };
 
-const clearStoredSpotifyAuth = (setAccessTokenFn = null) => {
-    Object.values(LOCAL_STORAGE_KEYS).forEach((key) => localStorage.removeItem(key));
-    if (typeof setAccessTokenFn === "function") {
-        setAccessTokenFn(null);
-    }
-};
-
-const isInvalidGrantError = (err) => {
-    const error = err?.response?.data?.error || err?.response?.data?.error_description || err?.message || "";
-    return typeof error === "string" && /invalid_grant/i.test(error);
-};
-
 /*
  * generateCodeVerifier
  * Given an integer (length), returns a string that represents a generated code verifier of given length
