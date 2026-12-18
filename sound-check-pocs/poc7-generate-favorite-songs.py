@@ -5,6 +5,23 @@ from pathlib import Path
 base_path = Path(__file__).parent / "personal_data"
 
 
+def write_aligned_table(file, headers, rows):
+    widths = [
+        max(len(header), *(len(row[index]) for row in rows))
+        for index, header in enumerate(headers)
+    ]
+    for row in [headers, *rows]:
+        file.write(" | ".join(
+            value.ljust(widths[index]) for index, value in enumerate(row)
+        ).rstrip() + "\n")
+
+
+def limit_display_name(name, max_length=50):
+    if len(name) <= max_length:
+        return name
+    return name[:max_length - 3] + "..."
+
+
 def normalize_album_key(album_name, artist_name):
     return (album_name.strip().lower(), artist_name.strip().lower())
 
@@ -187,14 +204,24 @@ scored_songs.sort(key=lambda x: x['score'], reverse=True)
 
 # Write output
 with open(favorite_songs_file, 'w', encoding='utf-8') as f:
-    # First line: "Generated on MM/DD/YYYY"
     current_date = datetime.now().strftime("%m/%d/%Y")
     f.write(f"Generated on {current_date}\n")
-    
-    # Each line: "Score: Song | Artist | ID | TopSavedScore | PlaylistFrequencyScore | MyTop100Score"
+    song_rows = []
     for song in scored_songs:
-        line = f"{song['score']}: {song['name']} | {song['artist']} | {song['id']} | {song['rank_score']} | {song['playlist_score']} | MT{song['top_100_score']}\n"
-        f.write(line)
+        song_rows.append([
+            f"{song['score']:.2f}",
+            limit_display_name(song['name']),
+            limit_display_name(song['artist']),
+            song['id'],
+            f"{song['rank_score']:.2f}",
+            str(song['playlist_score']),
+            f"MT{song['top_100_score']}",
+        ])
+    write_aligned_table(
+        f,
+        ["Score", "Song", "Artist", "ID", "Rank", "Playlist", "MT100"],
+        song_rows,
+    )
 print(f"Generated favorite songs file: {favorite_songs_file}\n")
 
 
@@ -277,9 +304,9 @@ saved_top_songs_file = base_path / "intersections" / "savedSongsInTopSongs.txt"
 
 # Favorite albums scoring and output format
 # - top_song_score: 40% weight. Based on how many saved songs from this album are in savedSongsInTopSongs.
-#   Formula: min(top_song_count * 10 + 2, 100)
+#   Formula: min(top_song_count * 8, 100)
 # - playlist_song_score: 10% weight. Based on how often this album appears across playlists.
-#   Formula: min(playlist_count * 5, 100)
+#   Formula: min(playlist_count * 8, 100)
 # - track_number_score: 15% weight. Based on the total saved track count for the album.
 #   Formula: min(saved_track_count * 10 + 2, 100)
 # - saved_track_pct_score: 15% weight. Taken directly from savedAlbumsOrderedBySavedTracks percent values.
@@ -353,10 +380,10 @@ for key, data in album_data.items():
         continue
 
     top_song_count = saved_top_album_counts.get(key, 0)
-    top_song_score = min(top_song_count * 10 + 2, 100)
+    top_song_score = min(top_song_count * 8, 100)
 
     playlist_count = playlist_album_counts.get(key, 0)
-    playlist_song_score = min(playlist_count * 5, 100)
+    playlist_song_score = min(playlist_count * 8, 100)
 
     track_number_score = min(data['count'] * 10 + 2, 100)
     saved_track_pct_score = saved_album_percentage.get(key, 0.0)
@@ -398,12 +425,24 @@ favorite_albums.sort(key=lambda x: x['total_score'], reverse=True)
 with open(favorite_albums_file, 'w', encoding='utf-8') as f:
     current_date = datetime.now().strftime("%m/%d/%Y")
     f.write(f"Generated on {current_date}\n")
+    album_rows = []
     for album in favorite_albums:
-        f.write(
-            f"{album['total_score']:.2f}: {album['name']} | {album['artist']} | {album['id']} | "
-            f"{album['top_song_score']} | {album['playlist_song_score']} | {album['track_number_score']} | "
-            f"{int(album['saved_track_pct_score'])} | MT{album['my_top_list_score']}\n"
-        )
+        album_rows.append([
+            f"{album['total_score']:.2f}",
+            limit_display_name(album['name']),
+            limit_display_name(album['artist']),
+            album['id'],
+            str(album['top_song_score']),
+            str(album['playlist_song_score']),
+            str(album['track_number_score']),
+            str(int(album['saved_track_pct_score'])),
+            f"MT{album['my_top_list_score']}",
+        ])
+    write_aligned_table(
+        f,
+        ["Score", "Album", "Artist", "ID", "TopSongs", "Playlists", "Tracks", "Saved%", "MT60"],
+        album_rows,
+    )
 
 print(f"Generated favorite albums file: {favorite_albums_file}\n")
 
@@ -418,7 +457,7 @@ saved_top_songs_file = base_path / "intersections" / "savedSongsInTopSongs.txt"
 # - top_song_score: 40% weight. Based on the number of saved top songs attributed to the artist.
 #   Formula: min(top_count * 2 + 2, 100)
 # - playlist_score: 20% weight. Based on playlist occurrence count for the artist.
-#   Formula: min(playlist_count * 2, 100)
+#   Formula: min(playlist_count * 2.5, 100)
 # - saved_score: 20% weight. Based on the saved songs count for the artist.
 #   Formula: min(saved_count * 2, 100)
 # - my_top_score: 20% weight. Based on my-top-40-artists rank.
@@ -561,7 +600,7 @@ for name_lower, info in artist_data.items():
     top_song_score = min(top_count * 2 + 2, 100)
 
     playlist_count = playlist_artist_counts.get(name_lower, 0)
-    playlist_score = min(playlist_count * 2, 100)
+    playlist_score = min(playlist_count * 2.5, 100)
 
     saved_score = min(saved_count * 2, 100)
 
@@ -598,8 +637,22 @@ favorite_artists.sort(key=lambda x: (-x['total_score'], x.get('rank', 9999)))
 with open(favorite_artists_file, 'w', encoding='utf-8') as f:
     current_date = datetime.now().strftime("%m/%d/%Y")
     f.write(f"Generated on {current_date}\n")
+    artist_rows = []
     for a in favorite_artists:
-        f.write(f"{a['total_score']:.2f}: {a['name']} | {a['id']} | {a['top_song_score']} | {a['playlist_score']} | {a['saved_score']} | MT{a['my_top_score']}\n")
+        artist_rows.append([
+            f"{a['total_score']:.2f}",
+            limit_display_name(a['name']),
+            a['id'],
+            str(a['top_song_score']),
+            str(int(a['playlist_score'] + 0.5)),
+            str(a['saved_score']),
+            f"MT{a['my_top_score']}",
+        ])
+    write_aligned_table(
+        f,
+        ["Score", "Artist", "ID", "TopSongs", "Playlists", "Saved", "MT40"],
+        artist_rows,
+    )
 
 print(f"Generated favorite artists file: {favorite_artists_file}\n")
 

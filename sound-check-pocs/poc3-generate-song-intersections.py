@@ -23,6 +23,11 @@ def main():
     # Fetch all data
     print("Fetching playlists...")
     playlists = api.get_playlists()
+
+    print("Fetching playlist songs...")
+    playlist_data_by_id = {}
+    for playlist in playlists:
+        playlist_data_by_id[playlist["id"]] = api.get_playlist(playlist["id"])
     print(f"Found {len(playlists)} playlists.")
     
     print("Fetching saved songs...")
@@ -90,7 +95,7 @@ def main():
     for playlist in playlists:
         playlist_id = playlist["id"]
         playlist_name = playlist["name"]
-        playlist_data = api.get_playlist(playlist_id)
+        playlist_data = playlist_data_by_id[playlist_id]
         
         for item in playlist_data["tracks"]["items"]:
             track = item.get("track")

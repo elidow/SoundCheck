@@ -6,6 +6,14 @@ import useRenderUtils from '../../util/RenderUtils';
 import { statMap } from '../../util/StatMaps'
 import './PlaylistInsights.css';
 
+const GRADE_TO_SCORE = {
+    A: 100,
+    B: 75,
+    C: 50,
+    D: 25,
+    F: 0
+};
+
 /*
  * PlaylistInsights
  * Component for rendering playlist insights including stats, scores, and song data
@@ -28,6 +36,28 @@ const PlaylistInsights = ({
     const [isRefreshing, setIsRefreshing] = useState(false);
     
     const { refreshPlaylistData } = useSoundCheckContext();
+
+    const mapScoreToColor = (score) => {
+        let r, g, b = 0;
+        const value = Math.max(0, Math.min(100, score));
+
+        if (value < 50) {
+            r = 255;
+            g = Math.round(5.1 * value);
+            b = 0;
+        } else {
+            g = 255;
+            r = Math.round(510 - 5.1 * value);
+            b = 0;
+        }
+
+        return `rgb(${r},${g},${b})`;
+    };
+
+    const mapGradeToColor = (grade) => {
+        const score = GRADE_TO_SCORE[grade?.[0]];
+        return score === undefined ? undefined : mapScoreToColor(score);
+    };
 
     const handleRefresh = async () => {
         setIsRefreshing(true);
@@ -192,15 +222,27 @@ const PlaylistInsights = ({
     return (
         <div className="insights">
             <PageHeader title="Playlist Insights" />
-            <button className="backToPlaylistButton" onClick={onBack}>- Back to Playlists</button>
-            <button 
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                className="refresh-button"
-                title="Refresh playlist data from Spotify"
-            >
-                {isRefreshing ? '⟳ Refreshing...' : '⟳ Refresh'}
-            </button>
+            <div className="insights-top-bar">
+                <div className="insights-top-bar-actions">
+                    <button className="backToPlaylistButton" onClick={onBack}>- Back to Playlists</button>
+                    <button
+                        onClick={handleRefresh}
+                        disabled={isRefreshing}
+                        className="refresh-button"
+                        title="Refresh playlist data from Spotify"
+                    >
+                        {isRefreshing ? '⟳ Refreshing...' : '⟳ Refresh'}
+                    </button>
+                </div>
+                {playlistScores.totalScoreGrade && (
+                    <span
+                        className="insights-total-score-grade"
+                        style={{ color: mapGradeToColor(playlistScores.totalScoreGrade) }}
+                    >
+                        {playlistScores.totalScoreGrade}
+                    </span>
+                )}
+            </div>
             <header className="insights-header">
                 <p className="insights-header-playlist-name">
                     <a href={playlist.external_urls.spotify} target="_blank" rel="noopener noreferrer">{playlist.name}</a>
