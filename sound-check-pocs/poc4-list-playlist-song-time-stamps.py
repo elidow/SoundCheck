@@ -18,13 +18,13 @@ import time
 from datetime import datetime
 from dotenv import load_dotenv
 from spotify_web_api import SpotifyWebApi
+from spotify_playlist_config import poc4_halloween_playlist_id
 
 load_dotenv()
 FILE_PATH = os.getenv("FILE_PATH", "")
 
 # ----- Edit these constants -----
-PLAYLIST_ID = "4TJxu2T8yhztGBxVXcZscc" # halloween playlist
-# PLAYLIST_ID = "5U0oLbGBu1H9c8qA7fqRw6" # fam engagement party playlist
+PLAYLIST_ID = poc4_halloween_playlist_id
 CROSSFADE_SECONDS = 6
 # -------------------------------
 

@@ -7,6 +7,7 @@ from collections import Counter, defaultdict
 from itertools import combinations
 from dotenv import load_dotenv
 from datetime import datetime
+from spotify_playlist_config import POC5_CRITICAL_NON_OVERLAP_GROUPS, POC5_PLAYLIST_IDS
 
 load_dotenv()
 filePath = os.getenv("FILE_PATH") or ""
@@ -14,121 +15,6 @@ filePath = os.getenv("FILE_PATH") or ""
 input_file = os.path.join(filePath, 'playlist-songs/mostFrequentPlaylistSongs.txt')
 basic_stats_file = os.path.join(filePath, 'playlist-songs/basicPlaylistStats.txt')
 output_file = os.path.join(filePath, 'playlistOverlaps.txt')
-
-PLAYLIST_IDS = [
-    "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
-    "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
-    "5U0oLbGBu1H9c8qA7fqRw6",  # Happy Hour
-    "5I9IzSAGggFIrlMJ4BFpWf",  # Nostalgia No-Skips
-    "7yGBUZ7ipeukmnbCTbi9wn",  # House Music
-    "77fS7Wfch71Bu2gDmhgN7v",  # Modern Indie
-    "68vavUYXcUmxYbS5UahJ9p",  # Wave Bounce Funk Summer
-    "7GdWO65W4mwasxwrFgwx7K",  # Yacht Rock
-    "6UhrgogQHELnN58mBDVxwn",  # Route 66
-    "3DeRYfh6fsMk1wIqwkzFFu",  # Keeping Hip Hop Alive
-    "0RJnoMBqK1oHBUBc9oSSh8",  # Fall Faves🍂
-    "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
-    "3Z8iS4cgpKPjLjK4An3C7C",  # Sunny Side Up
-    "4XdUpmbB7CSxcTxOkRwqCx",  # Chillin’
-    "4TJxu2T8yhztGBxVXcZscc",  # Halloween Party🎃
-    "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
-    "3MIINEazC0qConGlnnTzHs",  # Cookin’ in le kitchen👨‍🍳
-    "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
-    "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
-    "0LIm00cImwBWA4Eh1YQVNJ",  # Neon Afterhours
-    "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
-    "0r159wi0VaTHhf5UQTA4kC",  # Electronic Drop & Squat
-    "1WtkjsOuRIkRgUqGghwNUN",  # Past & Ponder
-    "2lOGEW2BOlrHTJNzVL5iJt",  # Old School Rap
-    "6DOYaLFNpFNkKGLYvxV1VH",  # Late Night Cruisin’
-    "1skJPmdEzGEFRB7IzuDRUI",  # Vibin’
-    "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
-    "40YFsbabrtOA0R5yAnIm4n",  # Catch Me in my 2013 Toyota
-    "03zGlgvXumReR1ANODoa4K",  # Do you even lift bro?
-    "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
-    "5jVNEWLGhxMesaEMePYZvP",  # Teenage Hip Hop
-    "1PeERGq9bgLp5Uwo0Fhy7e",  # Nonchalant Bump’n
-    "5CFZQT8GgtuuBLQefEjqL3",  # Summer After Dark
-    "5wE3G7j9iuAo0gewRzZhYX",  # Passenger Princess Plays
-    "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
-    "5i3rkElJELHOIBVBWDoJfo",  # Peak Summah Bangers😎
-    "5vBASxkB1D8Q0uqka2iUZY",  # Slow and Sleepy
-    "5aqO4oOIeO1dUmbbuQs4cv",  # Party Like It’s the 2010s
-    "3n4v6OvAby1Lw33gkJeTsP",  # Clubbin’ Like It’s the 2000s
-    "31UgcAYr5awTWFlvlqpSsO",  # Sad Boi Hours
-    "460yzi2oCcwQeaeAQGFCZ8",  # Walk Like A Badass
-    "6JHixirYEb14QwBxU7AIbk",  # Rock ‘N’ Roll for the Soul
-    "3dIJQFCcrqVV7oUQVcuHrk",  # Positive Vibes Only
-    "6LQMakuxaNriYQHpjIoRHB",  # Groovy Tunes For Good Times
-    "3biZHV2VviAG3S8eAxzpMg",  # Summertime Throwbacks🏖️
-]
-
-CRITICAL_NON_OVERLAP_GROUPS = {
-    "Genres": [
-        "5I9IzSAGggFIrlMJ4BFpWf",  # Nostalgia No-Skips
-        "6JHixirYEb14QwBxU7AIbk",  # Rock ‘N’ Roll for the Soul
-        "6XXaUZuYIiEAi53rspdWgO",  # Outrageous Teen Anthems
-        "3n4v6OvAby1Lw33gkJeTsP",  # Clubbin’ Like It’s the 2000s
-        "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
-        "5aqO4oOIeO1dUmbbuQs4cv",  # Party Like It’s the 2010s
-        "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
-        "0LIm00cImwBWA4Eh1YQVNJ",  # Neon Afterhours
-        "2lOGEW2BOlrHTJNzVL5iJt",  # Old School Rap
-        "5jVNEWLGhxMesaEMePYZvP",  # Teenage Hip Hop
-        "3DeRYfh6fsMk1wIqwkzFFu",  # Keeping Hip Hop Alive
-        "0r159wi0VaTHhf5UQTA4kC",  # Electronic Drop & Squat
-        "7yGBUZ7ipeukmnbCTbi9wn",  # House Music
-        "3AByWNqZQeNgLq68vSVy3e",  # Alt Relics and Indie Archives
-        "77fS7Wfch71Bu2gDmhgN7v",  # Modern Indie
-        "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
-    ],
-    "Seasons": [
-        "3biZHV2VviAG3S8eAxzpMg",  # Summertime Throwbacks🏖️
-        "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
-        "5i3rkElJELHOIBVBWDoJfo",  # Peak Summah Bangers😎
-        "68vavUYXcUmxYbS5UahJ9p",  # Wave Bounce Funk Summer
-        "5CFZQT8GgtuuBLQefEjqL3",  # Summer After Dark
-        "0RJnoMBqK1oHBUBc9oSSh8",  # Fall Faves🍂
-        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
-    ],
-    "Feelings": [
-        "3dIJQFCcrqVV7oUQVcuHrk",  # Positive Vibes Only
-        "31UgcAYr5awTWFlvlqpSsO",  # Sad Boi Hours
-        "1WtkjsOuRIkRgUqGghwNUN",  # Past & Ponder
-        "3Z8iS4cgpKPjLjK4An3C7C",  # Sunny Side Up
-        "4XdUpmbB7CSxcTxOkRwqCx",  # Chillin’
-    ],
-    "Hosting": [
-        "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
-        "6LQMakuxaNriYQHpjIoRHB",  # Groovy Tunes For Good Times
-        "2T1V6A0xcx7XF7cdXdc6NK",  # To Pregame or To Party
-        "6rj4yPF3dUqsxdLFfoSQ20",  # Fine Wine 'N' Dining
-    ],
-    "Rap": [
-        "40YFsbabrtOA0R5yAnIm4n",  # Catch Me in my 2013 Toyota
-        "03zGlgvXumReR1ANODoa4K",  # Do you even lift bro?
-        "1skJPmdEzGEFRB7IzuDRUI",  # Vibin’
-    ],
-    "Roadtrip": [
-        "6UhrgogQHELnN58mBDVxwn",  # Route 66
-        "5uO8RKBsvkMio5tBIF8pkF",  # Hittin’ the Highway
-        "7CeNT2ui1QHWOH0OyYMKbx",  # Winter Wandering❄️
-    ],
-    "Driving": [
-        "5wE3G7j9iuAo0gewRzZhYX",  # Passenger Princess Plays
-        "6v7lxMGkyuno4cISJfSxOo",  # Sunroof Summer Drive
-    ],
-    "Misc": [
-        "5FTagypSNHRBRyr03txtDZ",  # Drivin’ Like It’s the 2010s
-        "0RCdSyH6Jn9l30BXs1e93s",  # Feel Like It’s the 2000s
-        "399bvnpiCTJ8QB6u5MwRvF",  # Dancin’ and Prancin’🕺
-    ],
-    "Misc2": [
-        "5i3rkElJELHOIBVBWDoJfo",  # Peak Summah Bangers😎
-        "4TJxu2T8yhztGBxVXcZscc",  # Halloween Party🎃
-    ]
-}
-
 
 def load_playlist_name_mappings(stats_file):
     name_to_id = {}
@@ -173,24 +59,23 @@ def load_playlist_name_mappings(stats_file):
 def main():
     pair_counter = Counter()
     pair_songs = defaultdict(set)
-    playlist_ids = set(PLAYLIST_IDS)
+    playlist_ids = set(POC5_PLAYLIST_IDS)
     critical_playlist_ids = {
         playlist_id
-        for group in CRITICAL_NON_OVERLAP_GROUPS.values()
+        for group in POC5_CRITICAL_NON_OVERLAP_GROUPS.values()
         for playlist_id in group
     }
     if not critical_playlist_ids <= playlist_ids:
         missing_ids = sorted(critical_playlist_ids - playlist_ids)
-        raise ValueError(f"Critical group IDs missing from PLAYLIST_IDS: {', '.join(missing_ids)}")
+        raise ValueError(f"Critical group IDs missing from POC5_PLAYLIST_IDS: {', '.join(missing_ids)}")
 
     playlist_name_to_id, playlist_id_to_name = load_playlist_name_mappings(basic_stats_file)
     missing_ids = sorted(playlist_ids - set(playlist_id_to_name))
     if missing_ids:
         raise ValueError(
-            f"PLAYLIST_IDS not found in the 'Playlists + IDs' section of "
+            f"POC5_PLAYLIST_IDS not found in the 'Playlists + IDs' section of "
             f"{basic_stats_file}: {', '.join(missing_ids)}"
         )
-
     with open(input_file, 'r') as fin:
         for line_number, line in enumerate(fin, start=1):
             line = line.strip()
@@ -224,7 +109,7 @@ def main():
 
     critical_pairs = {
         tuple(sorted(pair))
-        for group in CRITICAL_NON_OVERLAP_GROUPS.values()
+        for group in POC5_CRITICAL_NON_OVERLAP_GROUPS.values()
         for pair in combinations(group, 2)
     }
     critical_overlaps = [

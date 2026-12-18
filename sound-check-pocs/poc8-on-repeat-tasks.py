@@ -8,9 +8,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from spotify_web_api import SpotifyWebApi
+from spotify_playlist_config import poc8_on_repeat_playlist_id
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-PLAYLIST_ID = "6cDK6zPE6F7cIIvyuh1UVa"
+PLAYLIST_ID = poc8_on_repeat_playlist_id
 TOP_SONGS_FILE = SCRIPT_DIR / "personal_data" / "intersections" / "topSongs.txt"
 OUTPUT_FILE = SCRIPT_DIR / "personal_data" / "onRepeatUpdates.txt"
 SCOPE = (
